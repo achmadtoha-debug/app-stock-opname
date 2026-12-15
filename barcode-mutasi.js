@@ -12,18 +12,13 @@
     return DB.getData().barang.filter((b) => b.is_active !== false);
   }
 
-  function generateNextBarcode() {
-    const used = new Set(
-      DB.getData()
-        .barang.map((b) => String(b.barcode || '').trim().toUpperCase())
-        .filter(Boolean)
-    );
-    let num = 1;
-    while (true) {
-      const candidate = `SO-${String(num).padStart(4, '0')}`;
-      if (!used.has(candidate)) return candidate;
-      num++;
-    }
+  // Ambil kode utama label: utamakan Kode NUSP (kode_sku), fallback ke barcode atau kode darurat
+  function getLabelCode(brg) {
+    const sku = String(brg?.kode_sku || '').trim();
+    if (sku) return sku;
+    const bc = String(brg?.barcode || '').trim();
+    if (bc) return bc;
+    return `NUSP-${String(brg?.id || 'ITEM').slice(-6).toUpperCase()}`;
   }
 
   function playBeep(isError = false) {
@@ -78,28 +73,11 @@
       btn.onclick = () => window.BarcodeMutasi.openPrintModal();
       btn.className =
         'inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg';
-      btn.innerHTML = '<i data-lucide="printer" class="w-4 h-4"></i> Cetak Barcode';
+      btn.innerHTML = '<i data-lucide="printer" class="w-4 h-4"></i> Cetak Barcode NUSP';
       addBrgBtn.parentElement?.insertBefore(btn, addBrgBtn);
     }
 
-    // 3. Tombol Buat Otomatis di kolom Barcode (Modal Master Barang)
-    const brgBarcodeInput = document.getElementById('brg-barcode');
-    if (brgBarcodeInput && !document.getElementById('btn-auto-barcode')) {
-      const btn = document.createElement('button');
-      btn.id = 'btn-auto-barcode';
-      btn.type = 'button';
-      btn.title = 'Buat Kode Barcode Otomatis';
-      btn.onclick = () => {
-        brgBarcodeInput.value = generateNextBarcode();
-        DB.toast(`Kode barcode dibuat: ${brgBarcodeInput.value}`, 'info');
-      };
-      btn.className =
-        'px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold shrink-0';
-      btn.textContent = 'Auto';
-      brgBarcodeInput.parentElement?.appendChild(btn);
-    }
-
-    // 4. Bar Aksi Scan & Cetak di halaman Mutasi Stok
+    // 3. Bar Aksi Scan & Cetak di halaman Mutasi Stok
     const formMutasi = document.getElementById('form-mutasi');
     if (formMutasi && !document.getElementById('mutasi-barcode-bar')) {
       const bar = document.createElement('div');
@@ -110,9 +88,9 @@
         <div>
           <p class="font-semibold text-sm flex items-center gap-2">
             <i data-lucide="scan-barcode" class="w-4 h-4 text-emerald-400"></i>
-            Pencatatan Cepat via Scan Barcode / QR
+            Pencatatan Cepat via Scan Barcode / QR (Kode NUSP)
           </p>
-          <p class="text-xs text-slate-300 mt-0.5">Scan label pada barang untuk langsung mencatat barang keluar atau barang masuk.</p>
+          <p class="text-xs text-slate-300 mt-0.5">Scan label NUSP pada barang untuk langsung mencatat barang keluar atau barang masuk.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <button type="button" onclick="BarcodeMutasi.openScanner('KELUAR')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-500 hover:bg-red-600 text-white text-xs font-semibold rounded-lg">
@@ -122,14 +100,14 @@
             <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Scan Masuk (+)
           </button>
           <button type="button" onclick="BarcodeMutasi.openPrintModal()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-medium rounded-lg">
-            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Label
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Label NUSP
           </button>
         </div>
       `;
       formMutasi.parentElement?.insertBefore(bar, formMutasi);
     }
 
-    // 5. Modal Cetak Label Barcode / QR
+    // 4. Modal Cetak Label Barcode / QR berbasis Kode NUSP
     if (!document.getElementById('modal-print-barcode')) {
       const modal = document.createElement('div');
       modal.id = 'modal-print-barcode';
@@ -139,8 +117,8 @@
         <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
           <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-base md:text-lg font-bold text-slate-900">Cetak Label Barcode / QR Barang</h3>
-              <p class="text-xs text-slate-500">Centang barang dan tentukan jumlah stiker yang akan ditempel.</p>
+              <h3 class="text-base md:text-lg font-bold text-slate-900">Cetak Label Barcode / QR (Kode NUSP)</h3>
+              <p class="text-xs text-slate-500">Setiap stiker dicetak langsung menggunakan Kode NUSP barang.</p>
             </div>
             <button type="button" onclick="BarcodeMutasi.closePrintModal()" class="text-slate-400 hover:text-slate-700 p-1">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -150,10 +128,10 @@
           <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label class="block text-[11px] font-medium text-slate-600 mb-1">Format Kode</label>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Format Label NUSP</label>
                 <select id="print-format" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">
-                  <option value="CODE128">Barcode Garis (Code 128)</option>
-                  <option value="QR">QR Code (Paling Cepat Di-scan HP)</option>
+                  <option value="QR">QR Code NUSP (Disarankan — Cepat Di-scan HP)</option>
+                  <option value="CODE128">Barcode Garis Code 128 (Kode NUSP)</option>
                 </select>
               </div>
               <div>
@@ -166,7 +144,7 @@
               </div>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="print-search-input" type="text" oninput="BarcodeMutasi.onPrintSearch(this.value)" placeholder="Cari nama barang, SKU, atau rak..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+              <input id="print-search-input" type="text" oninput="BarcodeMutasi.onPrintSearch(this.value)" placeholder="Cari nama barang, Kode NUSP, atau rak..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
               <div class="flex gap-1.5 shrink-0">
                 <button type="button" onclick="BarcodeMutasi.selectAllPrint(1)" class="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium rounded-lg">
                   Pilih Semua (1x)
@@ -199,7 +177,7 @@
       document.body.appendChild(modal);
     }
 
-    // 6. Modal Scanner Khusus Mutasi Masuk / Keluar
+    // 5. Modal Scanner Khusus Mutasi Masuk / Keluar
     if (!document.getElementById('modal-mutasi-scanner')) {
       const modal = document.createElement('div');
       modal.id = 'modal-mutasi-scanner';
@@ -209,7 +187,7 @@
         <div class="bg-white rounded-xl max-w-md w-full max-h-[94vh] overflow-y-auto p-4 shadow-xl space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
-              <i data-lucide="scan-barcode" class="w-5 h-5 text-emerald-600"></i> Scan Mutasi Stok
+              <i data-lucide="scan-barcode" class="w-5 h-5 text-emerald-600"></i> Scan Mutasi Stok (NUSP)
             </h3>
             <button type="button" onclick="BarcodeMutasi.closeScanner()" class="text-slate-400 hover:text-slate-700 p-1">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -244,7 +222,7 @@
           <div id="scan-last-feedback" class="hidden p-3 rounded-lg border text-xs space-y-1.5"></div>
 
           <form onsubmit="BarcodeMutasi.submitManualCode(event)" class="flex gap-1.5 pt-1 border-t border-slate-100">
-            <input id="scan-manual-code" type="text" placeholder="Atau ketik / scan USB kode barcode..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
+            <input id="scan-manual-code" type="text" placeholder="Atau ketik / scan USB Kode NUSP..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
             <button type="submit" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shrink-0">
               Proses
             </button>
@@ -257,7 +235,7 @@
     if (window.lucide) lucide.createIcons();
   }
 
-  // ==================== CETAK BARCODE / QR ====================
+  // ==================== CETAK BARCODE / QR BERBASIS NUSP ====================
 
   function openPrintModal() {
     injectUI();
@@ -321,7 +299,7 @@
     if (!el) return;
     const entries = Object.entries(printSelection).filter(([, qty]) => qty > 0);
     const totalLabels = entries.reduce((sum, [, qty]) => sum + Number(qty || 0), 0);
-    el.innerHTML = `<strong>${entries.length}</strong> jenis barang dipilih — total <strong>${totalLabels}</strong> stiker siap dicetak.`;
+    el.innerHTML = `<strong>${entries.length}</strong> jenis barang dipilih — total <strong>${totalLabels}</strong> stiker NUSP siap dicetak.`;
   }
 
   function renderPrintList() {
@@ -349,6 +327,7 @@
       .map((b) => {
         const isChecked = Object.prototype.hasOwnProperty.call(printSelection, b.id);
         const qty = isChecked ? printSelection[b.id] : 1;
+        const labelCode = getLabelCode(b);
         return `
           <div class="p-2.5 rounded-lg border ${isChecked ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'} flex items-center justify-between gap-3">
             <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
@@ -356,8 +335,7 @@
               <div class="min-w-0">
                 <p class="font-semibold text-sm text-slate-900 truncate">${DB.esc(b.nama_barang)}</p>
                 <p class="text-[11px] text-slate-500">
-                  SKU: <span class="font-mono">${DB.esc(b.kode_sku)}</span> •
-                  Barcode: <strong class="font-mono ${b.barcode ? 'text-slate-700' : 'text-amber-600'}">${DB.esc(b.barcode || 'Otomatis saat cetak')}</strong> •
+                  Kode NUSP: <strong class="font-mono text-indigo-700">${DB.esc(labelCode)}</strong> •
                   Stok: ${b.stok_saat_ini} ${DB.esc(b.satuan)}
                 </p>
               </div>
@@ -397,13 +375,12 @@
       throw new Error('Library JsBarcode belum termuat. Coba refresh halaman.');
     }
     const canvas = document.createElement('canvas');
-    const safeCode = String(codeValue).replace(/[^\x20-\x7E]/g, '') || 'SO-0001';
+    const safeCode = String(codeValue).replace(/[^\x20-\x7E]/g, '') || '1.1.7.01';
     JsBarcode(canvas, safeCode, {
       format: 'CODE128',
-      width: 1.8,
-      height: 44,
-      displayValue: true,
-      fontSize: 12,
+      width: 1.6,
+      height: 42,
+      displayValue: false,
       margin: 4,
       background: '#ffffff',
       lineColor: '#000000'
@@ -418,10 +395,9 @@
       return;
     }
 
-    const format = document.getElementById('print-format')?.value || 'CODE128';
+    const format = document.getElementById('print-format')?.value || 'QR';
     const cols = Number(document.getElementById('print-cols')?.value || 3);
     const data = DB.getData();
-    let generatedNew = 0;
 
     const labelList = [];
     try {
@@ -429,28 +405,16 @@
         const brg = data.barang.find((b) => b.id === barangId);
         if (!brg) continue;
 
-        // Jika barcode kosong, otomatis buat kode singkat & simpan permanen
-        if (!String(brg.barcode || '').trim()) {
-          brg.barcode = generateNextBarcode();
-          brg.updated_at = new Date().toISOString();
-          generatedNew++;
-        }
-
-        const imgSrc = makeCodeImage(brg.barcode, format);
+        const nuspCode = getLabelCode(brg);
+        const imgSrc = makeCodeImage(nuspCode, format);
         const count = Math.max(1, Math.min(200, Math.floor(Number(qty))));
         for (let i = 0; i < count; i++) {
-          labelList.push({ brg, imgSrc });
+          labelList.push({ brg, nuspCode, imgSrc });
         }
       }
     } catch (err) {
-      DB.toast(err?.message || 'Gagal membuat gambar barcode.', 'error');
+      DB.toast(err?.message || 'Gagal membuat gambar label NUSP.', 'error');
       return;
-    }
-
-    if (generatedNew > 0) {
-      DB.saveData();
-      DB.refreshAll();
-      DB.toast(`${generatedNew} kode barcode otomatis disimpan ke Master Barang.`, 'info');
     }
 
     const instansi = data.profile.instansi || 'Instansi Pemerintahan';
@@ -458,16 +422,15 @@
 
     const cardsHtml = labelList
       .map(
-        ({ brg, imgSrc }) => `
+        ({ brg, nuspCode, imgSrc }) => `
         <div style="border:1px dashed #64748b;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid;break-inside:avoid;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;">
           <div style="width:100%;">
             <div style="font-size:8px;color:#475569;text-transform:uppercase;letter-spacing:0.3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${DB.esc(instansi)}</div>
             <div style="font-size:10.5px;font-weight:700;color:#0f172a;line-height:1.25;margin:3px 0 2px;max-height:26px;overflow:hidden;">${DB.esc(brg.nama_barang)}</div>
             <div style="font-size:8.5px;color:#475569;margin-bottom:4px;">${DB.esc(brg.lokasi_rak || brg.kategori)} • ${DB.esc(brg.satuan)}</div>
           </div>
-          <img src="${imgSrc}" alt="${DB.esc(brg.barcode)}" style="${isQr ? 'width:82px;height:82px;' : 'max-width:100%;height:52px;object-fit:contain;'}margin:2px auto;" />
-          ${isQr ? `<div style="font-family:monospace;font-size:10px;font-weight:700;color:#0f172a;margin-top:2px;">${DB.esc(brg.barcode)}</div>` : ''}
-          <div style="font-family:monospace;font-size:8px;color:#64748b;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;">NUSP: ${DB.esc(brg.kode_sku)}</div>
+          <img src="${imgSrc}" alt="${DB.esc(nuspCode)}" style="${isQr ? 'width:82px;height:82px;' : 'max-width:100%;height:48px;object-fit:contain;'}margin:2px auto;" />
+          <div style="font-family:monospace;font-size:9px;font-weight:700;color:#0f172a;margin-top:3px;word-break:break-all;">NUSP: ${DB.esc(nuspCode)}</div>
         </div>
       `
       )
@@ -566,7 +529,7 @@
       html5QrCode = new Html5Qrcode('mutasi-qr-reader');
     }
 
-    const config = { fps: 10, qrbox: { width: 260, height: 140 } };
+    const config = { fps: 10, qrbox: { width: 250, height: 150 } };
 
     html5QrCode
       .start({ facingMode: 'environment' }, config, onMutasiScan, () => {})
@@ -577,7 +540,7 @@
             readerEl.innerHTML = `
               <div class="p-5 text-center text-white text-xs space-y-1.5">
                 <p class="font-semibold text-amber-300">Kamera tidak dapat diakses.</p>
-                <p class="text-slate-300">Izinkan akses kamera di browser HP, atau gunakan kolom input kode di bawah.</p>
+                <p class="text-slate-300">Izinkan akses kamera di browser HP, atau ketik/scan Kode NUSP di kolom bawah.</p>
               </div>
             `;
           });
@@ -608,8 +571,8 @@
     return (
       getActiveBarang().find(
         (b) =>
-          String(b.barcode || '').trim().toLowerCase() === code ||
-          String(b.kode_sku || '').trim().toLowerCase() === code
+          String(b.kode_sku || '').trim().toLowerCase() === code ||
+          String(b.barcode || '').trim().toLowerCase() === code
       ) || null
     );
   }
@@ -623,8 +586,8 @@
       playBeep(true);
       showScanFeedback(
         'warning',
-        `<p><strong>Kode "${DB.esc(code)}" tidak ditemukan</strong> di Master Barang aktif.</p>
-         <p class="text-[11px]">Pastikan barang sudah didaftarkan dan memiliki kode barcode yang sesuai.</p>`
+        `<p><strong>Kode NUSP "${DB.esc(code)}" tidak ditemukan</strong> di Master Barang aktif.</p>
+         <p class="text-[11px]">Pastikan barang sudah ditambahkan ke Master Barang di perangkat ini atau sudah tersinkron.</p>`
       );
       return;
     }
@@ -679,10 +642,10 @@
     const delta = scanJenis === 'MASUK' ? 1 : -1;
     const saldoSesudah = saldoSebelum + delta;
     const now = new Date().toISOString();
-    const noDok = (document.getElementById('scan-fast-dokumen')?.value || '').trim() || 'SCAN-CEPAT';
+    const noDok = (document.getElementById('scan-fast-dokumen')?.value || '').trim() || 'SCAN-NUSP';
     const ket =
       (document.getElementById('scan-fast-ket')?.value || '').trim() ||
-      `Scan barcode ${scanJenis.toLowerCase()} otomatis`;
+      `Scan NUSP ${scanJenis.toLowerCase()} otomatis`;
     const actor =
       data.profile.activeRole === 'SUPERVISOR'
         ? data.profile.supervisor

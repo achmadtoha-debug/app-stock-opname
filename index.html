@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI-OPNAME — Stock Opname Persediaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      #opname-print-area { display: block !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
+    }
+    #opname-print-area { display: none; }
+    .nav-active { background-color: #1e293b; color: #ffffff; }
+    .nav-mobile-active { color: #0f172a; font-weight: 600; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <div class="no-print flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden md:flex md:w-64 md:flex-col bg-slate-900 text-slate-200 p-4 shrink-0">
+      <div class="px-2 pb-5 mb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2 text-white">
+          <i data-lucide="boxes" class="w-6 h-6 text-emerald-400"></i>
+          <h1 class="text-lg font-bold tracking-tight">SI-OPNAME</h1>
+        </div>
+        <p id="sidebar-instansi" class="text-xs text-slate-400 mt-1 truncate">Instansi Pemerintahan</p>
+      </div>
+
+      <nav class="space-y-1 flex-1">
+        <button data-nav="dashboard" onclick="DB?.switchPage('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition text-left">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button data-nav="barang" onclick="DB?.switchPage('barang')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition text-left">
+          <i data-lucide="package" class="w-4 h-4"></i> Master Barang
+        </button>
+        <button data-nav="mutasi" onclick="DB?.switchPage('mutasi')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition text-left">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Mutasi Stok
+        </button>
+        <button data-nav="opname" onclick="DB?.switchPage('opname')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition text-left">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i> Stock Opname
+        </button>
+        <button data-nav="pengaturan" onclick="DB?.switchPage('pengaturan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition text-left">
+          <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan & Backup
+        </button>
+      </nav>
+
+      <!-- Switch Peran Operator / Supervisor -->
+      <div class="pt-4 border-t border-slate-800">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 px-2 mb-2">Peran Aktif</p>
+        <button id="btn-toggle-role-desktop" onclick="DB?.toggleRole()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs transition">
+          <span id="role-label-desktop" class="font-medium text-emerald-400">Operator</span>
+          <span class="text-slate-400 underline">Ganti</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Header Mobile -->
+      <header class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="boxes" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold leading-tight">SI-OPNAME</h1>
+            <p id="mobile-instansi" class="text-[11px] text-slate-400 truncate">Instansi Pemerintahan</p>
+          </div>
+        </div>
+        <button onclick="DB?.toggleRole()" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs flex items-center gap-1.5 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400" id="role-dot-mobile"></span>
+          <span id="role-label-mobile">Operator</span>
+        </button>
+      </header>
+
+      <main class="flex-1 p-4 md:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
+        <!-- 1. DASHBOARD -->
+        <section id="page-dashboard" class="page-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-900">Ringkasan Persediaan</h2>
+              <p class="text-sm text-slate-500">Pantau saldo sistem, status kunci opname, dan mutasi terakhir.</p>
+            </div>
+            <button onclick="DB?.switchPage('opname')" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i> Mulai Stock Opname
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">Jenis Barang Aktif</p>
+              <p id="dash-total-barang" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">Total Nilai Persediaan</p>
+              <p id="dash-total-nilai" class="text-lg md:text-xl font-bold text-emerald-700 mt-1">Rp 0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">Sesi Opname Berjalan</p>
+              <p id="dash-sesi-aktif" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">Barang Terkunci (Freeze)</p>
+              <p id="dash-barang-frozen" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <h3 class="font-semibold text-slate-900 mb-3">Sesi Opname Aktif</h3>
+              <div id="dash-active-opname" class="text-sm text-slate-500">Belum ada data (pasang Slot 2–4 untuk mengaktifkan).</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <h3 class="font-semibold text-slate-900 mb-3">5 Mutasi Stok Terakhir</h3>
+              <div id="dash-recent-mutasi" class="text-sm text-slate-500">Belum ada data mutasi.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MASTER BARANG -->
+        <section id="page-barang" class="page-section hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-900">Master Data Barang</h2>
+              <p class="text-sm text-slate-500">Kelola SKU, barcode, lokasi rak, harga satuan, dan saldo sistem.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="DB?.exportBarangCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg">
+                <i data-lucide="download" class="w-4 h-4"></i> Excel/CSV
+              </button>
+              <button onclick="MasterApp?.openBarangModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Barang
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-2">
+            <input id="search-barang" oninput="MasterApp?.renderBarang()" type="text" placeholder="Cari nama, kode SKU, barcode, atau rak..." class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            <select id="filter-kategori-barang" onchange="MasterApp?.renderBarang()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="">Semua Kategori</option>
+            </select>
+          </div>
+
+          <div id="list-barang" class="space-y-3"></div>
+        </section>
+
+        <!-- 3. MUTASI STOK -->
+        <section id="page-mutasi" class="page-section hidden space-y-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-900">Mutasi Stok (Masuk / Keluar)</h2>
+            <p class="text-sm text-slate-500">Catat pengadaan masuk atau pengeluaran barang. Transaksi otomatis diblokir jika barang sedang Freeze Opname.</p>
+          </div>
+
+          <form id="form-mutasi" onsubmit="MasterApp?.submitMutasi(event)" class="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div id="mutasi-freeze-alert" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Barang *</label>
+                <select id="mutasi-barang-id" onchange="MasterApp?.checkMutasiFreeze()" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Transaksi *</label>
+                  <select id="mutasi-jenis" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                    <option value="MASUK">Barang Masuk (+)</option>
+                    <option value="KELUAR">Barang Keluar (-)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah *</label>
+                  <input id="mutasi-jumlah" type="number" min="1" required placeholder="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">No. Dokumen (SPK / Nota / Bon)</label>
+                <input id="mutasi-dokumen" type="text" placeholder="Contoh: BON-2026/012" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+                <input id="mutasi-keterangan" type="text" placeholder="Keperluan / bidang penerima / asal pengadaan" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg">
+                Simpan Transaksi
+              </button>
+            </div>
+          </form>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <h3 class="font-semibold text-slate-900 mb-3">Riwayat Mutasi & Adjustment</h3>
+            <div id="list-mutasi" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- 4. STOCK OPNAME -->
+        <section id="page-opname" class="page-section hidden space-y-5">
+          <!-- Daftar Sesi -->
+          <div id="opname-list-view" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-xl md:text-2xl font-bold text-slate-900">Sesi Stock Opname</h2>
+                <p class="text-sm text-slate-500">Alur: Draft → In Progress (Hitung Fisik) → Review → Approved / Adjusted.</p>
+              </div>
+              <button onclick="OpnameApp?.openSesiModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">
+                <i data-lucide="plus" class="w-4 h-4"></i> Buat Sesi Opname
+              </button>
+            </div>
+            <div id="list-sesi-opname" class="space-y-3"></div>
+          </div>
+
+          <!-- Detail Sesi Opname -->
+          <div id="opname-detail-view" class="hidden space-y-4">
+            <button onclick="OpnameApp?.closeDetail()" class="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Sesi
+            </button>
+            <div id="opname-detail-header" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"></div>
+            <div id="opname-summary-cards" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+            <div id="opname-toolbar" class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-2"></div>
+            <div id="opname-detail-list" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- 5. PENGATURAN & BACKUP -->
+        <section id="page-pengaturan" class="page-section hidden space-y-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-900">Pengaturan & Backup Data</h2>
+            <p class="text-sm text-slate-500">Data tersimpan aman di perangkat ini. Gunakan Backup untuk memindahkan data antara HP dan Laptop.</p>
+          </div>
+
+          <form onsubmit="DB?.saveProfile(event)" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-semibold text-slate-900">Identitas Laporan & Pejabat</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Instansi / OPD</label>
+                <input id="set-instansi" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Operator (Pembantu Pengurus Barang)</label>
+                <input id="set-operator" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Supervisor / Pejabat Penyetuju</label>
+                <input id="set-supervisor" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg">Simpan Identitas</button>
+          </form>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-semibold text-slate-900">Cadangkan & Pindah Perangkat</h3>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="DB?.exportJSON()" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">
+                <i data-lucide="download" class="w-4 h-4"></i> Unduh File Backup (.json)
+              </button>
+              <label class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i> Pulihkan dari File Backup
+                <input type="file" accept=".json" onchange="DB?.importJSON(event)" class="hidden" />
+              </label>
+              <button onclick="DB?.seedDemo()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-medium rounded-lg">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Isi Contoh Barang Kantor
+              </button>
+              <button onclick="DB?.resetAll()" class="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-700 hover:bg-red-100 text-sm font-medium rounded-lg">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Kosongkan Semua Data
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation Mobile -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 py-1.5">
+      <button data-nav="dashboard" onclick="DB?.switchPage('dashboard')" class="nav-mobile-btn flex flex-col items-center py-1 text-[11px] text-slate-500">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i><span>Home</span>
+      </button>
+      <button data-nav="barang" onclick="DB?.switchPage('barang')" class="nav-mobile-btn flex flex-col items-center py-1 text-[11px] text-slate-500">
+        <i data-lucide="package" class="w-5 h-5 mb-0.5"></i><span>Barang</span>
+      </button>
+      <button data-nav="mutasi" onclick="DB?.switchPage('mutasi')" class="nav-mobile-btn flex flex-col items-center py-1 text-[11px] text-slate-500">
+        <i data-lucide="arrow-left-right" class="w-5 h-5 mb-0.5"></i><span>Mutasi</span>
+      </button>
+      <button data-nav="opname" onclick="DB?.switchPage('opname')" class="nav-mobile-btn flex flex-col items-center py-1 text-[11px] text-slate-500">
+        <i data-lucide="clipboard-check" class="w-5 h-5 mb-0.5"></i><span>Opname</span>
+      </button>
+      <button data-nav="pengaturan" onclick="DB?.switchPage('pengaturan')" class="nav-mobile-btn flex flex-col items-center py-1 text-[11px] text-slate-500">
+        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i><span>Backup</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT BARANG -->
+  <div id="modal-barang" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-barang-title" class="text-lg font-bold text-slate-900">Tambah Barang</h3>
+        <button onclick="MasterApp?.closeBarangModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="MasterApp?.saveBarang(event)" class="space-y-3">
+        <input type="hidden" id="brg-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kode / SKU *</label>
+            <input id="brg-sku" required type="text" placeholder="ATK-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Barcode / QR</label>
+            <div class="flex gap-1">
+              <input id="brg-barcode" type="text" placeholder="Scan / ketik" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              <button type="button" onclick="OpnameApp?.openScanner('master')" title="Scan Barcode" class="px-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg">
+                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Barang *</label>
+          <input id="brg-nama" required type="text" placeholder="Kertas HVS A4 70gr" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kategori *</label>
+            <input id="brg-kategori" required type="text" list="list-kategori-saran" placeholder="ATK / Kebersihan" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <datalist id="list-kategori-saran">
+              <option value="ATK"></option>
+              <option value="Bahan Cetak"></option>
+              <option value="Alat Kebersihan"></option>
+              <option value="Alat Listrik"></option>
+              <option value="Konsumsi & Rumah Tangga"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Satuan *</label>
+            <input id="brg-satuan" required type="text" placeholder="Rim / Pcs / Box" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Lokasi Rak</label>
+            <input id="brg-rak" type="text" placeholder="Rak A-01" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Harga Satuan (Rp) *</label>
+            <input id="brg-harga" required type="number" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Stok Awal *</label>
+            <input id="brg-stok" required type="number" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="MasterApp?.closeBarangModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">Simpan Barang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BUAT SESI OPNAME -->
+  <div id="modal-sesi" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Buat Jadwal / Sesi Opname</h3>
+        <button onclick="OpnameApp?.closeSesiModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="OpnameApp?.createSesi(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Judul Sesi Opname *</label>
+          <input id="sesi-judul" required type="text" placeholder="Contoh: Opname Persediaan Triwulan IV" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Cakupan Opname *</label>
+          <select id="sesi-cakupan" onchange="OpnameApp?.onCakupanChange()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="SEMUA">Seluruh Barang Aktif</option>
+            <option value="KATEGORI">Per Kategori Tertentu</option>
+            <option value="PER_BARANG">Pilih Barang Tertentu</option>
+          </select>
+        </div>
+        <div id="sesi-kategori-wrap" class="hidden">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Kategori *</label>
+          <select id="sesi-kategori" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+        </div>
+        <div id="sesi-barang-wrap" class="hidden">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Centang Barang yang Akan Diopname *</label>
+          <div id="sesi-barang-checklist" class="max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 text-sm"></div>
+        </div>
+        <label class="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50 border border-blue-200 cursor-pointer">
+          <input id="sesi-freeze" type="checkbox" checked class="mt-0.5 rounded text-blue-600" />
+          <span class="text-xs text-blue-900">
+            <strong>Aktifkan Freeze Stock</strong><br />
+            Kunci transaksi masuk/keluar barang yang termasuk sesi ini selama proses opname berlangsung.
+          </span>
+        </label>
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="OpnameApp?.closeSesiModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">Buat Draft Sesi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INPUT HITUNG FISIK -->
+  <div id="modal-hitung" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-slate-900">Input Stok Fisik</h3>
+        <button onclick="OpnameApp?.closeHitungModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="OpnameApp?.saveHitung(event)" class="space-y-3">
+        <input type="hidden" id="hit-detail-id" />
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <p id="hit-nama-barang" class="font-semibold text-slate-900 text-sm"></p>
+          <p id="hit-info-barang" class="text-xs text-slate-500 mt-0.5"></p>
+          <p class="text-xs mt-2">Stok Tercatat di Sistem: <strong id="hit-stok-sistem" class="text-slate-900">0</strong></p>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah Stok Fisik Hasil Hitung *</label>
+          <input id="hit-stok-fisik" required type="number" min="0" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-lg font-bold text-center" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Kondisi Barang *</label>
+          <select id="hit-kondisi" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="BAIK">Baik</option>
+            <option value="RUSAK_RINGAN">Rusak Ringan</option>
+            <option value="RUSAK_BERAT">Rusak Berat</option>
+            <option value="KADALUARSA">Kadaluarsa</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan Selisih / Catatan Kondisi</label>
+          <textarea id="hit-keterangan" rows="2" placeholder="Wajib diisi jika ada selisih atau kondisi rusak..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="OpnameApp?.closeHitungModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg">Simpan Hasil Hitung</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KAMERA SCANNER BARCODE / QR -->
+  <div id="modal-scanner" class="no-print hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="camera" class="w-5 h-5 text-emerald-600"></i> Scan Barcode / QR Code
+        </h3>
+        <button onclick="OpnameApp?.closeScanner()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="qr-reader" class="w-full rounded-lg overflow-hidden bg-black min-h-[260px]"></div>
+      <p class="text-xs text-slate-500 text-center">Arahkan kamera belakang ke barcode atau QR code barang.</p>
+    </div>
+  </div>
+
+  <!-- AREA CETAK BERITA ACARA STOCK OPNAME -->
+  <div id="opname-print-area" class="p-6 text-black"></div>
+
+  <!-- NOTIFIKASI TOAST -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-[60] space-y-2"></div>
+
+  <!-- 3 Slot Script Aplikasi -->
+  <script src="storage.js"></script>
+  <script src="master-mutasi.js"></script>
+  <script src="opname.js"></script>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

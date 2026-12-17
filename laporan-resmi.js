@@ -510,8 +510,8 @@
       extension: 'png'
     });
     wsBa.addImage(logoId, {
-      tl: { col: 0.15, row: 0.2 },
-      ext: { width: 62, height: 88 }
+      tl: { col: 0.15, row: 0.0 },
+      ext: { width: 84, height: 120 }
     });
 
     // Kop Surat Instansi (B1:J5)
@@ -988,7 +988,7 @@
     const baPageHtml = `
       <div style="font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.45;color:#000;page-break-after:always;">
         <div style="display:flex;align-items:center;gap:14px;border-bottom:4px double #000;padding-bottom:8px;margin-bottom:16px;">
-          <img src="data:image/png;base64,${LOGO_SALATIGA_B64}" alt="Logo Pemkot Salatiga" style="width:62px;height:88px;object-fit:contain;shrink:0;" />
+          <img src="data:image/png;base64,${LOGO_SALATIGA_B64}" alt="Logo Pemkot Salatiga" style="width:84px;height:120px;object-fit:contain;flex-shrink:0;margin-top:-7px;" />
           <div style="flex:1;text-align:center;font-family:Arial,sans-serif;">
             <div style="font-size:13pt;letter-spacing:1px;">${DB.esc(cfg.pemda)}</div>
             <div style="font-size:16pt;font-weight:bold;">${DB.esc(cfg.instansiHeader)}</div>

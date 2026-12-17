@@ -199,33 +199,66 @@
 
   function injectUI() {
     // 1. Tombol cepat Keranjang / SBBK di Dashboard
-    const dashScanBtn = document.getElementById('btn-dash-scan-mutasi');
-    if (dashScanBtn && !document.getElementById('btn-dash-sbbk')) {
-      const btn = document.createElement('button');
-      btn.id = 'btn-dash-sbbk';
-      btn.type = 'button';
-      btn.onclick = () => window.SbbkKeranjang.openModal('KELUAR', 'KERANJANG');
-      btn.className =
-        'inline-flex items-center justify-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition';
-      btn.innerHTML = '<i data-lucide="shopping-cart" class="w-4 h-4"></i> Keranjang / SBBK';
-      dashScanBtn.insertAdjacentElement('afterend', btn);
-    }
+ if (!document.getElementById('btn-dash-sbbk')) {
+   const btn = document.createElement('button');
+   btn.id = 'btn-dash-sbbk';
+   btn.type = 'button';
+   btn.onclick = () => window.SbbkKeranjang.openModal('KELUAR', 'KERANJANG');
+   btn.className =
+     'inline-flex items-center justify-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition';
+   btn.innerHTML = '<i data-lucide="shopping-cart" class="w-4 h-4"></i> Keranjang / SBBK';
 
-    // 2. Tombol di bar halaman Mutasi Stok
-    const mutasiBar = document.getElementById('mutasi-barcode-bar');
-    if (mutasiBar && !document.getElementById('btn-mutasi-sbbk')) {
-      const actionsWrap = mutasiBar.querySelector('div.flex.flex-wrap');
-      if (actionsWrap) {
-        const btn = document.createElement('button');
-        btn.id = 'btn-mutasi-sbbk';
-        btn.type = 'button';
-        btn.onclick = () => window.SbbkKeranjang.openModal('KELUAR', 'KERANJANG');
-        btn.className =
-          'inline-flex items-center gap-1.5 px-3 py-2 bg-violet-500 hover:bg-violet-600 text-white text-xs font-semibold rounded-lg';
-        btn.innerHTML = '<i data-lucide="shopping-cart" class="w-4 h-4"></i> Keranjang & SBBK';
-        actionsWrap.insertBefore(btn, actionsWrap.firstChild);
-      }
-    }
+   const dashScanBtn = document.getElementById('btn-dash-scan-mutasi');
+   const dashOpnameBtn = Array.from(document.querySelectorAll('#page-dashboard button')).find(
+     (b) => /mulai stock opname/i.test(b.textContent || '')
+   );
+   const dashBanner = document.getElementById('banner-tahun-buku');
+
+   if (dashScanBtn) {
+     dashScanBtn.insertAdjacentElement('afterend', btn);
+   } else if (dashOpnameBtn && dashOpnameBtn.parentElement) {
+     const wrap = document.createElement('div');
+     wrap.className = 'flex flex-wrap items-center gap-2';
+     dashOpnameBtn.parentElement.insertBefore(wrap, dashOpnameBtn);
+     wrap.appendChild(btn);
+     wrap.appendChild(dashOpnameBtn);
+   } else if (dashBanner) {
+     const actionGroup = dashBanner.querySelector('div:last-child') || dashBanner;
+     actionGroup.insertBefore(btn, actionGroup.firstChild);
+   } else {
+     const pageDash = document.getElementById('page-dashboard');
+     if (pageDash) {
+       const topBar = document.createElement('div');
+       topBar.className = 'mb-3 flex flex-wrap justify-end gap-2';
+       topBar.appendChild(btn);
+       pageDash.insertBefore(topBar, pageDash.firstChild);
+     }
+   }
+ }
+
+ // 2. Tombol di halaman Mutasi Stok
+ if (!document.getElementById('btn-mutasi-sbbk')) {
+   const mutasiBar = document.getElementById('mutasi-barcode-bar');
+   const formMutasi = document.getElementById('form-mutasi');
+   const actionsWrap = mutasiBar?.querySelector('div.flex.flex-wrap');
+
+   const btn = document.createElement('button');
+   btn.id = 'btn-mutasi-sbbk';
+   btn.type = 'button';
+   btn.onclick = () => window.SbbkKeranjang.openModal('KELUAR', 'KERANJANG');
+   btn.className =
+     'inline-flex items-center gap-1.5 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg';
+   btn.innerHTML = '<i data-lucide="shopping-cart" class="w-4 h-4"></i> Keranjang & SBBK';
+
+   if (actionsWrap) {
+     actionsWrap.insertBefore(btn, actionsWrap.firstChild);
+   } else if (formMutasi && formMutasi.parentElement) {
+     const bar = document.createElement('div');
+     bar.className = 'mb-3 flex flex-wrap justify-end gap-2';
+     bar.appendChild(btn);
+     formMutasi.parentElement.insertBefore(bar, formMutasi);
+   }
+ }
 
     // 3. Modal Utama Keranjang Scan & Cetak SBBK
     if (!document.getElementById('modal-sbbk-keranjang')) {

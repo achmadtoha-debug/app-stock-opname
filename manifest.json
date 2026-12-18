@@ -1,0 +1,20 @@
+{
+  "name": "SI-OPNAME Bakesbangpol Salatiga",
+  "short_name": "SI-OPNAME",
+  "description": "Sistem Stock Opname, Kartu Persediaan 28.b, SBBK & Laporan Lampiran 13 Bakesbangpol Kota Salatiga",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
